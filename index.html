@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runny: is your training actually working?</title>
+<meta name="description" content="Runny reads your Apple Health runs and shows whether your fitness is improving. Efficiency, training state, interval breakdowns and per-run takeaways.">
+<meta name="theme-color" content="#04100f">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<!-- Open Graph: og:image and og:url need the full https:// address once the domain is set -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Runny: is your training actually working?">
+<meta property="og:description" content="Runny reads your Apple Health runs and shows whether your fitness is improving.">
+<meta property="og:image" content="assets/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Safari's App Store banner: uncomment once the App Store ID exists
+<meta name="apple-itunes-app" content="app-id=0000000000">
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#04100f;
+  --ink-deep:#010708;
+  --surface:#0d2a2d;
+  --line:#1b4247;
+  --teal:#21918c;
+  --green:#4fc46b;
+  --lime:#b8de29;
+  --amber:#d9a441;
+  --paper:#e7efec;
+  --muted:#8aa5a2;
+  --measure:62ch;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--ink);
+  color:var(--paper);
+  font-family:'Archivo',system-ui,-apple-system,sans-serif;
+  font-size:17px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{line-height:1.08;margin:0;font-weight:800;letter-spacing:-0.02em}
+h1{font-size:clamp(2.6rem,7vw,5.1rem)}
+h2{font-size:clamp(1.9rem,4.2vw,3rem)}
+h3{font-size:1.22rem;font-weight:600;letter-spacing:-0.01em}
+p{margin:0 0 1.1rem;max-width:var(--measure)}
+a{color:inherit}
+.wrap{width:min(1120px,90vw);margin-inline:auto}
+.data{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.72rem;letter-spacing:.13em;color:var(--muted)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px);background:rgba(4,16,15,.82);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;padding:.95rem 0}
+.mark{display:flex;align-items:center;gap:.6rem;font-weight:800;letter-spacing:-.03em;font-size:1.2rem;text-decoration:none}
+.mark svg{display:block}
+.btn{
+  display:inline-block;padding:.62rem 1.15rem;border-radius:999px;
+  background:var(--lime);color:#0a1a06;font-weight:600;font-size:.95rem;
+  text-decoration:none;border:none;cursor:pointer;
+  transition:transform .18s ease,background .18s ease;
+}
+.btn:hover{background:#c9ea4a;transform:translateY(-1px)}
+.btn-quiet{background:transparent;color:var(--paper);border:1px solid var(--line)}
+.btn-quiet:hover{background:var(--surface)}
+/* Apple's official badge, used unmodified; 40px is Apple's minimum on-screen height */
+.store-badge{display:inline-block;line-height:0;border-radius:9px;transition:transform .18s ease}
+.store-badge:hover{transform:translateY(-1px)}
+.store-badge img{height:48px;width:auto;display:block}
+
+/* screenshot fragments: real app UI, cropped, never redrawn */
+figure.shot{margin:0;display:flex;flex-direction:column;gap:.7rem}
+figure.shot picture{display:block}
+figure.shot img{
+  width:100%;height:auto;display:block;
+  filter:drop-shadow(0 26px 46px rgba(0,0,0,.72));
+}
+/* the map crop is a JPEG, so its card corners are rounded here instead of baked in */
+figure.shot img[src$=".jpg"]{border-radius:clamp(18px,3.2vw,34px)}
+figure.shot figcaption{color:var(--muted);font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.7rem;letter-spacing:.13em;text-transform:uppercase}
+/* the hero device render is a tall portrait image on transparency; it sits on the
+   bottom edge of the header and header{overflow:hidden} clips it at the hairline,
+   so the phone reads as rising from behind the section divider */
+figure.shot.shot-device{align-self:end;min-width:0;margin-bottom:calc(-1 * clamp(3rem,6vw,5rem) - 2px)}
+/* 1290x1463 is the source image cropped 65% down the phone, so the box always holds
+   the same portion of the device whatever the column width */
+figure.shot.shot-device img{
+  max-width:min(580px,88vw);margin-inline:auto;
+  aspect-ratio:1290/1463;height:auto;object-fit:cover;object-position:top;
+  filter:drop-shadow(0 34px 60px rgba(0,0,0,.6));
+}
+/* once the hero is two columns the device outgrows its column and bleeds into the
+   right gutter, which also lifts its top edge closer to the nav */
+@media(min-width:940px){
+  figure.shot.shot-device{margin-top:-3.5rem}
+  figure.shot.shot-device img{max-width:none;width:min(660px,48vw);margin-inline:0}
+}
+.shot-pair{display:grid;gap:1.6rem;grid-template-columns:1fr}
+@media(min-width:620px){.shot-pair{grid-template-columns:1fr 1fr;align-items:start}}
+.stack{display:flex;flex-direction:column;gap:1.6rem}
+
+/* hero */
+header{padding:clamp(3.5rem,9vw,7rem) 0 clamp(3rem,6vw,5rem);position:relative;overflow:hidden}
+header::after{
+  content:"";position:absolute;inset:auto -20% -60% 40%;height:70vh;
+  background:radial-gradient(ellipse at center,rgba(33,145,140,.20),transparent 68%);
+  pointer-events:none;
+}
+.hero-grid{display:grid;gap:clamp(2rem,5vw,3.6rem);grid-template-columns:1fr;position:relative;z-index:1}
+@media(min-width:940px){.hero-grid{grid-template-columns:1fr 1.04fr;align-items:center}}
+.hero p.lead{font-size:1.18rem;color:#c3d5d0;max-width:46ch;margin-top:1.3rem}
+/* the headline's hand-set break only fits once there is room for it */
+@media(max-width:640px){.hero h1 br{display:none}}
+.hero-actions{display:flex;gap:.75rem;flex-wrap:wrap;margin-top:1.7rem;align-items:center}
+.hero-note{font-size:.86rem;color:var(--muted);margin:.9rem 0 0}
+
+/* sections */
+section{padding:clamp(3.4rem,7vw,6rem) 0;border-top:1px solid var(--line)}
+.split{display:grid;gap:clamp(2rem,5vw,4rem);grid-template-columns:1fr;align-items:center}
+@media(min-width:900px){
+  .split{grid-template-columns:1fr 1fr}
+  .split.flip figure.shot,.split.flip .stack{order:-1}
+}
+.kicker{color:var(--teal);font-weight:600;font-size:.95rem;margin-bottom:.5rem}
+h2 + p{margin-top:1.1rem}
+.body-muted{color:#b6c9c5}
+
+/* training states: editorial text in the page type, with no app chrome */
+.states{margin-top:2.4rem;display:grid;gap:1.6rem;max-width:var(--measure)}
+@media(min-width:760px){.states{grid-template-columns:repeat(3,1fr);max-width:none;gap:2.2rem}}
+.state{border-top:2px solid var(--line);padding-top:.9rem}
+.state b{display:block;font-size:1.15rem;font-weight:700;letter-spacing:-.01em;margin-bottom:.3rem}
+.state p{font-size:.95rem;color:var(--muted);margin:0;max-width:34ch}
+.state.up{border-top-color:var(--green)}
+.state.up b{color:var(--green)}
+.state.flat{border-top-color:var(--amber)}
+.state.flat b{color:var(--amber)}
+.state.down{border-top-color:#e2725b}
+.state.down b{color:#e2725b}
+
+/* text-only sections set their paragraphs in two columns on wide screens */
+.cols{display:grid;gap:0 clamp(2rem,5vw,4rem);grid-template-columns:1fr;margin-top:1.4rem}
+@media(min-width:900px){.cols{grid-template-columns:1fr 1fr}}
+
+/* shortcuts strip */
+.chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}
+.chip{border:1px solid var(--line);border-radius:999px;padding:.45rem 1rem;font-size:.9rem;color:#c3d5d0;background:var(--ink-deep)}
+
+/* pricing */
+.plans{display:grid;gap:1.4rem;grid-template-columns:1fr;margin-top:2.2rem;align-items:start}
+@media(min-width:860px){.plans{grid-template-columns:1.25fr 1fr}}
+.price{
+  border:1px solid var(--line);border-radius:20px;padding:clamp(1.8rem,4vw,2.6rem);
+  background:linear-gradient(150deg,rgba(33,145,140,.14),rgba(1,7,8,.5));
+}
+.price.free{background:transparent}
+.price .plan{font-weight:600;color:var(--teal);margin-bottom:.8rem}
+.price .amount{font-size:3rem;font-weight:800;letter-spacing:-.03em;line-height:1}
+.price .amount small{font-size:1rem;font-weight:500;color:var(--muted);letter-spacing:0}
+.price .terms{margin:.7rem 0 0;color:var(--muted);font-size:.95rem}
+.price ul{list-style:none;padding:0;margin:1.4rem 0 1.8rem}
+.price li{padding-left:1.5rem;position:relative;margin-bottom:.55rem;color:#c3d5d0}
+.price li::before{content:"";position:absolute;left:0;top:.62em;width:9px;height:9px;border-radius:2px;background:var(--lime)}
+.price.free li::before{background:var(--line)}
+.price .hero-actions{margin-top:0}
+
+/* faq */
+.faq{margin-top:2rem;max-width:760px}
+.faq details{border-top:1px solid var(--line);padding:1.1rem 0}
+.faq details:last-child{border-bottom:1px solid var(--line)}
+.faq summary{cursor:pointer;font-weight:600;font-size:1.08rem;list-style:none;display:flex;justify-content:space-between;gap:1rem}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";color:var(--teal);font-weight:500}
+.faq details[open] summary::after{content:"−"}
+.faq details p{margin:.8rem 0 0;color:#b6c9c5}
+
+footer{border-top:1px solid var(--line);padding:2.6rem 0 3.4rem;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1.4rem;flex-wrap:wrap}
+footer a{text-decoration:none}
+footer a:hover{color:var(--paper)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="mark" href="#top">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <path d="M2 17 L7 11 L12 14 L20 4" fill="none" stroke="#b8de29" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Runny
+    </a>
+    <a class="btn" href="#pricing">Get Runny</a>
+  </div>
+</nav>
+
+<header id="top">
+  <div class="wrap hero-grid">
+    <div class="hero">
+      <h1>See whether your running <br>is making you fitter</h1>
+      <p class="lead">Runny reads your runs from Apple Health and shows whether your fitness is improving, run by run and month by month.</p>
+      <div class="hero-actions">
+        <!-- replace id0000000000 with the App Store ID -->
+        <a class="store-badge" href="https://apps.apple.com/app/id0000000000">
+          <img src="assets/download-app-store.svg" width="144" height="48" alt="Download on the App Store">
+        </a>
+        <a class="btn btn-quiet" href="#efficiency">See how it works</a>
+      </div>
+      <p class="hero-note">Free download · iPhone · Reads Apple Health · No account</p>
+    </div>
+
+    <figure class="shot shot-device">
+      <picture>
+        <source srcset="assets/hero-device.webp" type="image/webp">
+        <img src="assets/hero-device.png" width="1290" height="2266"
+             alt="Runny on iPhone: the Runs screen showing a 50.5 km week, a bar per day, and the runs below it with pace and average heart rate.">
+      </picture>
+    </figure>
+  </div>
+</header>
+
+<section id="efficiency">
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Efficiency</p>
+      <h2>Your pace at an easy heart rate, over time</h2>
+      <p class="body-muted">Runny takes the parts of your runs spent in your easy heart rate band and tracks your pace inside it. When that pace gets faster, you are getting fitter.</p>
+      <p class="body-muted">You get the fitted trend, the confidence band around it, and a plain statement of whether the change is real or noise.</p>
+    </div>
+    <figure class="shot">
+      <img src="assets/efficiency-dark.png" width="1112" height="822" loading="lazy"
+           alt="Runny's Efficiency chart: pace at easy heart rate over six months, with a fitted trend line, a confidence band and the verdict 'no fitted change'.">
+      <figcaption>Efficiency · six months · pace at 144–160 bpm</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split flip">
+    <div>
+      <p class="kicker">Training state</p>
+      <h2>Improving, holding or slowing</h2>
+      <p class="body-muted">Runny reads your efficiency trend together with your acute to chronic load and sums up your fitness over the window in one word. A separate label shows whether your recent load is light, in range or high. The card shows the numbers behind it: where your efficiency sits now, how your recent load compares with your base, and how much you have run in the last seven days.</p>
+    </div>
+    <figure class="shot">
+      <img src="assets/training-state-dark.png" width="1112" height="716" loading="lazy"
+           alt="Training state card reading 'Improving', tagged recovery, with efficiency 5:58 per kilometer, ACWR 0.64 and 24.0 km in seven days.">
+      <figcaption>Training state · last 90 days</figcaption>
+    </figure>
+  </div>
+  <div class="wrap">
+    <div class="states">
+      <div class="state up">
+        <b>Improving</b>
+        <p>Your pace at an easy heart rate is getting faster.</p>
+      </div>
+      <div class="state flat">
+        <b>Holding</b>
+        <p>The trend is flat over the window. You are running, but the running has not moved your efficiency.</p>
+      </div>
+      <div class="state down">
+        <b>Slowing</b>
+        <p>You are getting slower at the same heart rate over the window.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Every run</p>
+      <h2>What actually happened in each run</h2>
+      <p class="body-muted">Runny classifies each run as easy, tempo, long or intervals, then compares it with your own similar runs from the last 90 days.</p>
+      <p class="body-muted">The takeaways are written from that comparison: what changed inside the run, and how it compared with your similar runs.</p>
+    </div>
+    <div class="stack">
+      <figure class="shot">
+        <img src="assets/run-hero-dark.jpg" width="1206" height="1070" loading="lazy"
+             alt="A 21.3 km long run in Rio de Janeiro: route on the map, 5:20 per kilometer, 1:53:29 moving time, 177 bpm average, 1575 kcal.">
+        <figcaption>Run detail</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/takeaways-dark.png" width="1112" height="343" loading="lazy"
+             alt="Automatic takeaways: 'Slowed in the second half, 4 s/km slower' and 'Heart rate rose late, 175 to 179 bpm'.">
+        <figcaption>Automatic takeaways</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">Interval sessions</p>
+    <h2>Every rep, measured on its own</h2>
+    <div class="cols">
+      <p class="body-muted">When your watch recorded a structured workout, Runny breaks the session into its steps and measures each one: distance, time, pace and heart rate for every rep, with the recoveries beside them. Distance comes from what the watch recorded instead of the GPS trace, so a 400 m rep reads 400 m.</p>
+      <p class="body-muted">Kilometer splits are cut the same way. Each split is exactly one kilometer and together they add up to the run's total. Manual pauses come out of the split times, and the jog between reps stays in, so a kilometer with a recovery jog in it shows its real pace.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">Questions and notes</p>
+    <h2>Runny asks what happened</h2>
+    <div class="cols">
+      <p class="body-muted">When something in a run stands out, Runny points to it and asks you about it. Reps 3, 4 and 7 drifted off your opening pace: what do you remember about those reps? Your heart rate climbed through the recoveries: what do you remember about them? Runny has the measurement, and you know the reason.</p>
+      <p class="body-muted">Your answer is saved as a note on the run, or on the exact reps it is about. A note like "headwind for the last four reps" goes with the run into the AI analysis, so the analysis reads the numbers with that in mind.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split flip">
+    <div>
+      <p class="kicker">Your zones</p>
+      <h2>Zones that come from your threshold</h2>
+      <p class="body-muted">Enter your threshold heart rate and every zone follows from it. Runny shows your maximum beside it for reference, taken from the highest heart rate Health recorded in the last twelve months, or entered by you.</p>
+      <p class="body-muted">Efficiency only uses running inside your Zone 2 band, so you can see what the trend is built on and move the band if it doesn't fit how you train.</p>
+    </div>
+    <div class="stack">
+      <figure class="shot">
+        <img src="assets/threshold-dark.png" width="1112" height="716" loading="lazy"
+             alt="Settings: threshold heart rate set to 180 bpm, 93 percent of a 194 bpm maximum, with a band showing the zones it derives.">
+        <figcaption>Threshold heart rate</figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/zone-list-dark.png" width="1112" height="579" loading="lazy"
+             alt="The derived zones: easy below 160, threshold 160–180, hard above 180, and the Zone 2 band at 144–160.">
+        <figcaption>Derived zones · Zone 2 band</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <p class="kicker">Widget, Shortcuts and Siri</p>
+    <h2>This week on your Home Screen, and your runs in Shortcuts</h2>
+    <div class="cols">
+      <p class="body-muted">The This Week widget puts the current week on your Home Screen: distance, runs, pace and a bar per day, the same figures as the card at the top of the Runs screen.</p>
+      <p class="body-muted">Runny's Shortcuts actions let you build the routine you want: a Monday summary, a pre-race check, or sending your runs to a spreadsheet. You can also run them by asking Siri.</p>
+    </div>
+    <div class="chips">
+      <span class="chip">Get Run Summary</span>
+      <span class="chip">Get Run Splits</span>
+      <span class="chip">Get Interval Breakdown</span>
+      <span class="chip">Filter Runs</span>
+      <span class="chip">Running Volume</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <p class="kicker">Privacy</p>
+      <h2>Runny has no server</h2>
+      <p class="body-muted">Every metric is computed on the phone from workouts already in Apple Health. There is no account and no sync, so there is nothing of yours stored on anyone else's server.</p>
+      <p class="body-muted">When you want a second read on a run, you can send its numbers to Apple Intelligence, which analyzes them on Apple's Private Cloud Compute, or copy a ready-made prompt and paste it into the AI assistant you already use. Both only happen when you tap them. Runny sends nothing on its own.</p>
+    </div>
+    <figure class="shot">
+      <img src="assets/week-volume-dark.png" width="1112" height="715" loading="lazy"
+           alt="A week's volume: 50.5 km across 5 runs at 5:25 per kilometer average, with a bar per day.">
+      <figcaption>Weekly volume</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="pricing">
+  <div class="wrap">
+    <h2>Try it on your own history</h2>
+    <p class="body-muted">Runny is free to download. It builds its first screens from the runs already in Health, so the free trial shows your own last six months instead of demo data.</p>
+    <div class="plans">
+      <div class="price">
+        <p class="plan">Runny Pro</p>
+        <div class="amount">$19.99 <small>/ year</small></div>
+        <p class="terms">7-day free trial, then $19.99 a year. Or $59.99 once for lifetime access.</p>
+        <ul>
+          <li>Efficiency trend, training state and load</li>
+          <li>Takeaways, interval breakdowns and comparisons with your similar runs</li>
+          <li>Running form charts for every run</li>
+          <li>Questions and notes on every run</li>
+          <li>AI analysis with Apple Intelligence or your own assistant</li>
+          <li>The This Week widget and every Shortcuts action</li>
+          <li>Every future metric included</li>
+        </ul>
+        <div class="hero-actions">
+          <a class="store-badge" href="https://apps.apple.com/app/id0000000000">
+            <img src="assets/download-app-store.svg" width="144" height="48" alt="Download on the App Store">
+          </a>
+          <a class="btn btn-quiet" href="#">Join the TestFlight beta</a>
+        </div>
+      </div>
+      <div class="price free">
+        <p class="plan">Free</p>
+        <div class="amount">$0</div>
+        <p class="terms">Yours to keep, with or without a trial.</p>
+        <ul>
+          <li>Your runs list and weekly summary</li>
+          <li>Route map, headline stats and kilometer splits for every run</li>
+          <li>Run types, set automatically or by you</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="wrap">
+    <h2>Before you install</h2>
+    <div class="faq">
+      <details>
+        <summary>What do I need?</summary>
+        <p>An iPhone on iOS 27 or later, with runs in Apple Health. Heart rate, cadence, stride and the other running form metrics come from Apple Watch, or from any device that writes them to Health. Runs without them still get distance, pace and splits.</p>
+      </details>
+      <details>
+        <summary>Do runs from Garmin, Strava or other apps work?</summary>
+        <p>Yes, as long as they reach Apple Health. Runny reads every running workout in Health, whichever app or device saved it. The detail you get depends on what that app writes to Health: some save heart rate and routes, some only distance and time.</p>
+      </details>
+      <details>
+        <summary>Does Runny change my Health data?</summary>
+        <p>No. Runny only reads from Health. It never writes to it or edits anything there.</p>
+      </details>
+      <details>
+        <summary>What happens when the trial ends?</summary>
+        <p>If you don't subscribe, Runny switches to the free version: your runs list, and the map, stats and splits for each run. Notes you wrote during the trial stay on your runs.</p>
+      </details>
+      <details>
+        <summary>How do I cancel?</summary>
+        <p>Cancel at any time in the Settings app, under your Apple Account and Subscriptions. Apple handles all payments. The lifetime purchase is a single payment and never renews. If you move from yearly to lifetime, cancel the yearly subscription as well, because Apple doesn't cancel it for you.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Runny · made in Rio de Janeiro</span>
+    <span><a href="privacy.html">Privacy</a> &nbsp;·&nbsp; <a href="support.html">Support</a> &nbsp;·&nbsp; <a href="terms.html">Terms</a></span>
+  </div>
+</footer>
+
+</body>
+</html>

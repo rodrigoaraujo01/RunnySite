@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Runny Support</title>
+<meta name="description" content="Help with Runny: missing runs, Health permissions, subscriptions and restoring purchases.">
+<meta name="theme-color" content="#04100f">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#04100f;--line:#1b4247;--teal:#21918c;--lime:#b8de29;--paper:#e7efec;--muted:#8aa5a2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--paper);font-family:'Archivo',system-ui,-apple-system,sans-serif;font-size:17px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{width:min(1120px,90vw);margin-inline:auto}
+nav{border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;padding:.95rem 0}
+.mark{display:flex;align-items:center;gap:.6rem;font-weight:800;letter-spacing:-.03em;font-size:1.2rem;text-decoration:none}
+main{padding:clamp(2.6rem,7vw,4.6rem) 0}
+h1{font-size:clamp(2.2rem,6vw,3.4rem);line-height:1.08;margin:0 0 .6rem;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.3rem;line-height:1.2;margin:2.4rem 0 .7rem;font-weight:700;letter-spacing:-.01em}
+p,li{color:#b6c9c5}
+p{margin:0 0 1rem}
+ol,ul{padding-left:1.3rem;margin:0 0 1rem}
+li{margin-bottom:.4rem}
+strong{color:var(--paper);font-weight:600}
+.contact{border:1px solid var(--line);border-radius:16px;padding:1.3rem 1.5rem;margin:1.6rem 0 0;background:linear-gradient(150deg,rgba(33,145,140,.14),rgba(1,7,8,.5))}
+.contact p{margin:0}
+footer{border-top:1px solid var(--line);padding:2.2rem 0 3rem;color:var(--muted);font-size:.9rem}
+footer .wrap{display:flex;justify-content:space-between;gap:1.4rem;flex-wrap:wrap}
+footer a{text-decoration:none}
+footer a:hover{color:var(--paper)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-radius:4px}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="mark" href="index.html">
+      <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+        <path d="M2 17 L7 11 L12 14 L20 4" fill="none" stroke="#b8de29" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Runny
+    </a>
+  </div>
+</nav>
+
+<main>
+  <div class="wrap">
+    <h1>Support</h1>
+    <p>Answers to the most common questions are below. If yours isn't here, send an email and you'll get a reply from the person who builds Runny.</p>
+
+    <div class="contact">
+      <p><strong>Email:</strong> <a href="&#109;&#97;&#105;&#108;&#116;&#111;&#58;&#99;&#111;&#110;&#116;&#97;&#99;&#116;&#64;&#114;&#97;&#112;&#112;&#116;&#111;&#114;&#46;&#100;&#101;&#118;?subject=Runny%20support">&#99;&#111;&#110;&#116;&#97;&#99;&#116;&#64;&#114;&#97;&#112;&#112;&#116;&#111;&#114;&#46;&#100;&#101;&#118;</a></p>
+    </div>
+
+    <h2>Runny shows no runs, or some are missing</h2>
+    <p>Runny can only see what it has permission to read in Apple Health.</p>
+    <ol>
+      <li>Open the Health app and tap your profile picture.</li>
+      <li>Tap Apps, then Runny.</li>
+      <li>Turn on all categories.</li>
+    </ol>
+    <p>Runs recorded by another app, such as Garmin Connect or Strava, only appear once that app has saved them to Health. Check that app's Health settings if its runs are missing.</p>
+
+    <h2>Heart rate, cadence or stride is missing on a run</h2>
+    <p>Those figures come from Apple Watch, or from another device that writes them to Health. If the device that recorded the run didn't save them, Runny has nothing to show. Distance, pace and splits still work.</p>
+
+    <h2>Efficiency is empty or has few points</h2>
+    <p>Efficiency only uses running inside your Zone 2 band, and it needs heart rate to know when you were there. If most of your runs are faster than that band, or were recorded without heart rate, there is little for it to measure. Check your threshold in Runny's Settings: the Zone 2 band is worked out from it, and a threshold set too high or too low moves the band away from how you actually run.</p>
+
+    <h2>Restoring a purchase</h2>
+    <p>On a new iPhone, or after reinstalling, open Runny's Settings and tap Restore Purchases. Make sure you're signed in with the same Apple Account you used to subscribe or buy lifetime access.</p>
+
+    <h2>Runny Pro is still locked after buying</h2>
+    <p>Open Runny's Settings and tap Restore Purchases. If the widget still shows Runny Pro, open Runny once so it can update the widget. If a Shortcut says Shortcuts actions are part of Runny Pro, run it again after opening the app.</p>
+
+    <h2>Canceling or changing your subscription</h2>
+    <p>Apple manages all subscriptions. Open the Settings app, tap your name, then Subscriptions, then Runny. You can also get there from Runny's own Settings. If you cancel, Runny Pro stays active until the end of the period you paid for.</p>
+    <p>If you switch from yearly to lifetime, cancel the yearly subscription too. Apple doesn't cancel it when you buy lifetime access, so it would renew and charge you again.</p>
+
+    <h2>Refunds</h2>
+    <p>Apple handles refunds. You can request one at <a href="https://reportaproblem.apple.com">reportaproblem.apple.com</a>.</p>
+
+    <h2>Privacy</h2>
+    <p>Runny has no account and no server, and your data stays on your iPhone. The <a href="privacy.html">privacy policy</a> has the details.</p>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Runny · made in Rio de Janeiro</span>
+    <span><a href="index.html">Home</a> &nbsp;·&nbsp; <a href="privacy.html">Privacy</a> &nbsp;·&nbsp; <a href="terms.html">Terms</a></span>
+  </div>
+</footer>
+
+</body>
+</html>
